@@ -1,0 +1,71 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+data/archives/
+data/raw/
+data/interim/
+data/processed/
+data/final/
+
+outputs/models/
+
+*.pkl
+*.zip
+*.npz
+*.pt
+*.pth
+# Dataset - keep locally
+data/
+*.zip
+*.pkl
+*.pickle
+*.parquet
+*.npy
+*.npz
+
+# Trained models
+models/
+*.joblib
+*.pt
+*.pth
+*.h5
+*.onnx
+
+# Generated tables and logs
+# May contain participant-level records
+outputs/tables/
+outputs/logs/
+
+# Python environments
+venv/
+.venv/
+env/
+.conda/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.log
