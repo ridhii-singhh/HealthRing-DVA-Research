@@ -1,2 +1,936 @@
 # HealthRing-DVA-Research
-Motion-dependent PPG signal analysis, physiological feature engineering and cross-geometry knowledge transfer for wearable vital-sign estimation.
+
+### Motion-Dependent PPG Signal Analysis and Cross-Geometry Knowledge Transfer for Wearable Physiological Monitoring
+
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
+![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Random%20Forest-green)
+![Research](https://img.shields.io/badge/Project-Academic%20Research-purple)
+![Status](https://img.shields.io/badge/Status-Research%20Prototype-orange)
+
+## 1. Project Overview
+
+HealthRing-DVA-Research is an end-to-end data visualization, physiological signal processing, and machine learning research project that investigates the performance of reflective and transmissive photoplethysmography (PPG) sensors under different motion conditions.
+
+The central research question is:
+
+**Can a Transmissive Ring Teach a Reflective Ring?**
+
+The project investigates whether physiological knowledge learned from transmissive PPG recordings can improve reflective PPG-based estimation of heart rate, respiratory rate, and blood oxygen saturation through cross-geometry knowledge distillation.
+
+The project integrates data understanding, preprocessing, feature engineering, statistical analysis, machine learning, dimensionality reduction, and an interactive Streamlit dashboard.
+
+It was developed as part of an M.Tech Data Visualization and Analysis academic project, with scope for further research.
+
+---
+
+## 2. Research Objectives
+
+- Investigate the characteristics of reflective and transmissive PPG signals.
+- Analyze the effect of motion artifacts on physiological signal quality.
+- Develop a reproducible data cleaning and preprocessing pipeline.
+- Synchronize recordings from both ring geometries using temporal overlap.
+- Extract meaningful statistical, spectral, optical, and motion-related features.
+- Evaluate feature selection and dimensionality reduction techniques.
+- Develop machine learning models for physiological parameter estimation.
+- Investigate cross-geometry teacher–student knowledge transfer.
+- Evaluate model generalization using unseen participants and an external treadmill cohort.
+- Develop an interactive research dashboard for data exploration, signal processing, and physiological prediction replay.
+
+---
+
+## 3. Dataset
+
+The project uses the HealthRing Dataset V2.1.1, containing wearable physiological recordings collected under different experimental conditions.
+
+The dataset includes infrared and red PPG signals, accelerometer recordings, physiological reference measurements, and activity information.
+
+### Dataset Overview
+
+| Parameter | Value |
+|---|---:|
+| Dataset version | V2.1.1 |
+| Processed recording files | 85 |
+| Original recording windows | 7,062 |
+| Selected recording windows | 5,938 |
+| Excluded recording windows | 1,124 |
+| Data retention rate | 84.08% |
+| Selected participants | 50 |
+| Synchronized ring pairs | 1,687 |
+| Participants in paired analysis | 30 |
+| Extracted numerical features | 38 |
+| Evaluated model configurations | 58 |
+| Saved prediction records | 13,322 |
+
+### Experimental Conditions
+
+| Study | Original Windows | Selected Windows |
+|---|---:|---:|
+| Health | 1,980 | 1,652 |
+| Daily | 2,495 | 1,722 |
+| Treadmill | 2,587 | 2,564 |
+| Total | 7,062 | 5,938 |
+
+### Physiological Parameters
+
+The dataset includes the following physiological measurements:
+
+- Heart Rate (HR)
+- Respiratory Rate (RR)
+- Blood Oxygen Saturation (SpO₂)
+- Systolic Blood Pressure
+- Diastolic Blood Pressure
+
+Heart rate, respiratory rate, and SpO₂ are the primary prediction targets. Blood pressure is considered exploratory because of limited reference availability.
+
+The treadmill cohort contains recordings from only one ring geometry and does not contain SpO₂ or blood pressure reference measurements.
+
+### Dataset Access
+
+Dataset repository:
+
+https://zenodo.org/records/24684562
+
+Raw and processed physiological data are not distributed through this GitHub repository. Users must obtain the dataset from its official source and comply with the applicable dataset license and usage requirements.
+
+---
+
+## 4. System Architecture
+
+```mermaid
+flowchart TD
+    A[HealthRing Dataset] --> B[Data Understanding and EDA]
+    B --> C[Data Cleaning and Signal Validation]
+    C --> D[Temporal Ring Synchronization]
+    D --> E[Feature Extraction]
+    E --> F[Data Transformation]
+    F --> G[Feature Selection and PCA]
+    G --> H[Participant-Wise Data Splitting]
+    H --> I[Machine Learning Evaluation]
+    I --> J[Cross-Geometry Knowledge Distillation]
+    I --> K[External Generalization Evaluation]
+    J --> L[Research Results]
+    K --> L
+    L --> M[Streamlit Dashboard]
+    C --> M
+    E --> M
+    I --> M
+```
+
+The dashboard integrates outputs generated by the research notebooks with interactive calculations performed on local datasets and recorded physiological signals.
+
+---
+
+## 5. Data Understanding and Exploratory Data Analysis
+
+The initial analysis investigates the structure, distribution, completeness, and characteristics of the physiological dataset.
+
+### Exploratory Analysis Techniques
+
+- Dataset structure and schema analysis
+- Study-wise recording distribution
+- Participant-wise data distribution
+- Activity-wise data distribution
+- Missing value analysis
+- Physiological reference availability
+- Univariate analysis
+- Bivariate analysis
+- Multivariate analysis
+- Histograms and boxplots
+- Violin plots
+- Correlation heatmaps
+- Distribution and skewness analysis
+
+### Study-Wise Distribution
+
+![Study Distribution](outputs/figures/02_study_wise_distribution.png)
+
+### Missing Value Analysis
+
+![Missing Values](outputs/figures/07_missing_value_distribution.png)
+
+### Physiological Distributions
+
+![Physiological Distributions](outputs/figures/11_physiological_histograms.png)
+
+Missing physiological references are retained as missing values rather than artificially imputed as ground-truth measurements.
+
+---
+
+## 6. Data Cleaning and Signal Validation
+
+The data cleaning pipeline was developed to improve recording integrity while preserving meaningful physiological and motion-related variation.
+
+### Cleaning Operations
+
+| Operation | Description |
+|---|---|
+| Duplicate detection | Session-aware identification of repeated records |
+| Signal validation | Detection of empty, non-finite and flatline signals |
+| Sampling consistency | Comparison of recorded and estimated sampling frequencies |
+| Activity validation | Identification of conflicting activity labels |
+| Temporal synchronization | Matching recordings from both rings |
+| Recording selection | Selection of usable paired and treadmill recordings |
+
+### Temporal Synchronization
+
+Ring recordings were matched using their temporal overlap.
+
+| Minimum Overlap | Matched Pairs |
+|---|---:|
+| 70% | 1,792 |
+| 80% | 1,718 |
+| 90% | 1,703 |
+| 95% | 1,701 |
+
+A 95% overlap threshold was selected for the primary paired analysis.
+
+After activity consistency and signal integrity validation, 1,687 synchronized pairs were retained.
+
+### Signal Integrity Results
+
+| Signal Check | Count |
+|---|---:|
+| Total channel-level checks | 63,558 |
+| Valid signals | 63,341 |
+| Non-finite signals | 115 |
+| Flatline signals | 102 |
+
+All 7,062 records passed the applied infrared sampling consistency check.
+
+Passing signal integrity checks does not guarantee that a recording is free from motion artifacts or physiological measurement errors.
+
+---
+
+## 7. Data Preprocessing and Transformation
+
+Multiple preprocessing techniques were investigated to understand their suitability for physiological data analysis.
+
+### Missing Value Imputation
+
+The extracted numerical feature dataset contained no missing values. Artificial missingness was introduced to experimentally compare imputation methods.
+
+| Method | MAE | RMSE |
+|---|---:|---:|
+| Mean Imputation | 0.520196 | 0.780487 |
+| Median Imputation | 0.474753 | 0.807962 |
+| KNN Imputation | 0.254841 | 0.554509 |
+
+KNN achieved the lowest reconstruction error under the evaluated artificial missingness experiment.
+
+These errors are expressed in standardized feature units.
+
+### Outlier Analysis
+
+The project investigates statistical outliers using the Interquartile Range method and interactive capping experiments.
+
+High-motion observations are not automatically removed because extreme values may represent meaningful physiological or activity-related variation.
+
+### Feature Scaling
+
+The following methods were investigated:
+
+- Min-Max normalization
+- Z-score standardization
+- Robust scaling
+
+### Categorical Encoding
+
+- Label encoding
+- One-hot encoding
+- Ordinal encoding
+
+### Discretization
+
+Continuous relative motion measurements were converted into analytical motion categories using:
+
+- Equal-width discretization
+- Equal-frequency discretization
+- K-Means discretization
+
+The resulting low, medium, and high motion categories represent relative analytical groups rather than clinically calibrated thresholds.
+
+Model-related transformations are fitted using training participants to reduce data leakage. Dashboard demonstrations are kept separate from the original research dataset.
+
+---
+
+## 8. Feature Engineering
+
+A total of 38 numerical features were extracted from the selected physiological recording windows.
+
+| Feature Category | Number of Features |
+|---|---:|
+| Infrared PPG | 15 |
+| Red PPG | 15 |
+| Accelerometer | 6 |
+| Optical relationship | 2 |
+| Total | 38 |
+
+### Statistical Features
+
+- Mean
+- Standard deviation
+- Root mean square
+- Range
+- Interquartile range
+- Skewness
+- Kurtosis
+- AC/DC ratio
+
+### Spectral and Physiological Features
+
+- Dominant frequency
+- Spectral concentration
+- Detected peak count
+- Peak-based heart rate
+- Spectral heart rate
+- Respiratory frequency
+- Spectral respiratory rate
+
+### Motion Features
+
+- Mean acceleration magnitude
+- Acceleration standard deviation
+- Dynamic acceleration RMS
+- Acceleration energy
+- Jerk RMS
+- Dominant motion frequency
+
+### Optical Features
+
+- Red–infrared signal correlation
+- Ratio of ratios
+
+The ratio of ratios is used as an exploratory optical feature and is not independently calibrated for clinical SpO₂ estimation.
+
+All 5,938 selected recording windows were successfully processed during the original feature extraction experiment.
+
+---
+
+## 9. Feature Selection and Dimensionality Reduction
+
+The project evaluates multiple feature selection techniques to reduce redundancy and investigate target-specific feature relevance.
+
+### Feature Selection Techniques
+
+| Technique | Category |
+|---|---|
+| Variance filtering | Filter |
+| Correlation filtering | Filter |
+| Mutual information | Filter |
+| Recursive Feature Elimination | Wrapper |
+| Random Forest importance | Embedded |
+
+A voting-based approach was used to identify target-specific features.
+
+### Feature Selection Results
+
+| Stage | Features |
+|---|---:|
+| Original features | 38 |
+| After variance filtering | 38 |
+| After correlation filtering | 27 |
+| Heart rate selected features | 9 |
+| Respiratory rate selected features | 8 |
+| SpO₂ selected features | 10 |
+
+### Feature Reduction
+
+| Target | Feature Reduction |
+|---|---:|
+| Heart Rate | 76.32% |
+| Respiratory Rate | 78.95% |
+| SpO₂ | 73.68% |
+
+### Principal Component Analysis
+
+PCA was performed to investigate the structure and distribution of the extracted physiological features.
+
+| Metric | Explained Variance |
+|---|---:|
+| Principal Component 1 | 23.24% |
+| Principal Component 2 | 12.38% |
+| First two components | 35.62% |
+| Components required for 95% variance | 16 |
+
+PCA visualizations reveal differences and overlapping regions across ring geometries and experimental conditions. These differences motivate further investigation of cross-geometry domain variation.
+
+---
+
+## 10. Motion-Dependent Ring Comparison
+
+The synchronized ring recordings were used to investigate the relationship between relative motion and dataset-provided signal quality scores.
+
+### Infrared Signal Quality
+
+| Motion Level | Reflective | Transmissive |
+|---|---:|---:|
+| Low | 0.9854 | 0.9044 |
+| Medium | 0.9693 | 0.8811 |
+| High | 0.8177 | 0.7678 |
+
+### Red Signal Quality
+
+| Motion Level | Reflective | Transmissive |
+|---|---:|---:|
+| Low | 0.9776 | 0.9221 |
+| Medium | 0.9614 | 0.9018 |
+| High | 0.8176 | 0.7718 |
+
+Both ring geometries exhibited decreasing median signal quality across increasing relative motion categories.
+
+### Statistical Hypothesis Testing
+
+Participant-level paired differences were evaluated using the Wilcoxon signed-rank test with Bonferroni correction.
+
+| Signal | Adjusted p-value | Result at α = 0.05 |
+|---|---:|---|
+| Infrared quality | 0.012390 | Statistically significant |
+| Red quality | 0.168131 | Not statistically significant |
+
+The infrared quality difference was statistically significant in the evaluated cohort, whereas sufficient evidence of a red quality difference was not established.
+
+Signal quality scores should not be interpreted as clinical prediction accuracy percentages.
+
+Ring geometry terminology follows the mapping used in the research implementation and should be verified against official dataset hardware documentation before publication.
+
+---
+
+## 11. Machine Learning Methodology
+
+The project evaluates classical physiological estimation methods and machine learning regression models.
+
+### Evaluated Models
+
+- Median baseline
+- Peak-based physiological estimation
+- Spectral physiological estimation
+- Linear Regression
+- Random Forest Regression
+- Knowledge-distilled Random Forest
+
+### Participant-Wise Data Splitting
+
+| Dataset Split | Windows | Participants |
+|---|---:|---:|
+| Training | 2,724 | 24 |
+| Internal testing | 650 | 6 |
+| External treadmill cohort | 2,564 | 20 |
+
+Participant-wise separation was used to prevent recordings from the same individual appearing in both the primary training and internal testing sets.
+
+The number of usable samples varies by prediction target according to reference availability.
+
+### Evaluation Metrics
+
+- Mean Absolute Error (MAE)
+- Root Mean Squared Error (RMSE)
+- Coefficient of Determination (R²)
+- Pearson correlation coefficient
+- Prediction bias
+- Participant-wise prediction error
+- Motion-dependent prediction error
+
+---
+
+## 12. Machine Learning Results
+
+### Random Forest — All Features
+
+| Target | Reflective MAE | Transmissive MAE |
+|---|---:|---:|
+| Heart Rate (BPM) | 5.2300 | 8.3025 |
+| Respiratory Rate (breaths/min) | 4.4143 | 4.5730 |
+| SpO₂ (percentage points) | 2.0831 | 1.9952 |
+
+### Heart Rate Feature Selection Comparison
+
+| Feature Set | Reflective MAE | Transmissive MAE |
+|---|---:|---:|
+| All 38 features | 5.2300 | 8.3025 |
+| Correlation-filtered 27 features | 5.2483 | 8.2342 |
+| Selected 9 features | 5.1512 | 8.5946 |
+
+### Lowest Observed Reflective MAE
+
+| Parameter | Model | MAE |
+|---|---|---:|
+| Heart Rate | Random Forest — 9 features | 5.1512 BPM |
+| Respiratory Rate | Random Forest — 38 features | 4.4143 breaths/min |
+| SpO₂ | Median baseline | 1.7978 percentage points |
+
+Random Forest demonstrated a meaningful improvement over the median baseline for heart rate estimation.
+
+Respiratory rate prediction showed comparatively modest improvements, while the evaluated machine learning models did not outperform the median baseline in SpO₂ MAE.
+
+These are observed held-out experimental results, not independently validated deployment performance.
+
+---
+
+## 13. Cross-Geometry Knowledge Distillation
+
+The central research experiment investigates whether a teacher model trained using transmissive PPG features can improve a student model trained using reflective PPG features.
+
+### Teacher–Student Framework
+
+```mermaid
+flowchart TD
+    A[Transmissive Ring Features] --> B[Teacher Random Forest]
+    B --> C[Out-of-Fold Teacher Predictions]
+    D[Physiological Reference Values] --> E[Mixed Training Targets]
+    C --> E
+    F[Reflective Ring Features] --> G[Student Random Forest]
+    E --> G
+    G --> H[Physiological Predictions]
+```
+
+The training target is constructed using a weighted combination of physiological reference values and teacher predictions.
+
+Mixed target = (1 − α) × Reference + α × Teacher Prediction
+
+The evaluated configuration uses a teacher contribution of 30%.
+
+### Internal Knowledge Transfer Results
+
+| Target | Reflective Only MAE | Distilled MAE | Relative Improvement |
+|---|---:|---:|---:|
+| Heart Rate | 5.2337 | 5.9045 | −12.82% |
+| Respiratory Rate | 4.4413 | 4.4631 | −0.49% |
+| SpO₂ | 2.0859 | 2.1346 | −2.33% |
+
+### Negative Transfer
+
+The evaluated knowledge distillation configuration increased internal held-out MAE for all three physiological targets.
+
+Possible explanations include:
+
+- Differences in sensor geometry and feature distributions
+- Limited teacher model reliability
+- Fixed teacher contribution
+- Motion-dependent signal quality variation
+- Differences in the information captured by each sensor
+
+These explanations represent research hypotheses rather than independently established causes.
+
+The results do not establish that all cross-geometry knowledge transfer approaches are ineffective.
+
+---
+
+## 14. External Generalization
+
+The models were evaluated on an independent treadmill participant cohort to investigate performance under a different experimental condition.
+
+| Target | Median Baseline MAE | Reflective Only MAE | Distilled MAE |
+|---|---:|---:|---:|
+| Heart Rate | 43.87 | 37.27 | 37.52 |
+| Respiratory Rate | 6.06 | 6.68 | 5.84 |
+
+The external evaluation included:
+
+- 2,564 available heart rate windows
+- 2,557 available respiratory rate windows
+- 20 treadmill participants
+
+All evaluated external R² values were negative, indicating weak generalization relative to the reference-mean squared-error benchmark.
+
+The distilled respiratory rate model achieved approximately 12.56% lower external MAE than the reflective-only model, although overall external predictive performance remained weak.
+
+These findings highlight the importance of motion-aware modeling, domain adaptation, and broader validation.
+
+---
+
+## 15. Interactive Streamlit Dashboard
+
+The project includes a nine-page interactive research dashboard that integrates data exploration, preprocessing demonstrations, research findings, physiological monitoring, and signal processing.
+
+### Dashboard Modules
+
+| Module | Functionality |
+|---|---|
+| Project Overview | Dataset statistics, research highlights and visualization gallery |
+| Dataset Explorer | Interactive participant, activity, study and ring filters |
+| Data Preprocessing | Imputation, outlier handling, scaling, encoding and discretization |
+| Feature Analysis | Feature distributions, correlation analysis, feature selection and PCA |
+| Ring Comparison | Motion-dependent signal quality and statistical testing |
+| Model Performance | Interactive model evaluation and error analysis |
+| Knowledge Transfer | Teacher–student framework and negative-transfer analysis |
+| Physiological Monitor | Recorded prediction replay and external evaluation |
+| Signal Laboratory | Raw signal analysis, filtering, spectral analysis and feature extraction |
+
+### Interactive Data Preprocessing Laboratory
+
+The preprocessing laboratory allows users to experiment with missingness percentages, imputation methods, IQR thresholds, normalization techniques, categorical encoding, and discretization methods.
+
+Interactive experiments do not modify the original research dataset.
+
+### Physiological Monitoring Simulator
+
+The monitoring simulator uses actual predictions generated during the original machine learning experiments.
+
+Features include:
+
+- Participant selection
+- Physiological parameter selection
+- Ring geometry selection
+- Model and feature set selection
+- Automatic playback
+- Play, pause, next and reset controls
+- Reference versus predicted values
+- Running MAE and RMSE
+- Residual and agreement analysis
+- CSV export
+
+The simulator replays 13,322 saved prediction records associated with six held-out participants.
+
+It does not generate fresh Random Forest predictions or communicate with a live wearable device.
+
+### Signal Processing Laboratory
+
+The signal laboratory performs interactive calculations on actual recorded physiological signals.
+
+Supported functionality includes:
+
+- Raw PPG waveform visualization
+- Standardized and filtered signal comparison
+- Interactive Butterworth bandpass filtering
+- Candidate heartbeat peak detection
+- Welch power spectral density analysis
+- Classical heart rate estimation
+- Classical respiratory rate estimation
+- Three-axis accelerometer visualization
+- Motion feature calculation
+- Individual-window feature extraction
+- Comparison with saved notebook feature values
+- Temporally matched ring waveform visualization
+
+The displayed paired waveforms are matched at the recording-window level and are not necessarily aligned sample by sample.
+
+---
+
+## 16. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core implementation |
+| NumPy | Numerical and signal calculations |
+| Pandas | Data processing and analysis |
+| SciPy | Signal processing and statistical tests |
+| Scikit-learn | Original machine learning research |
+| Matplotlib | Research visualizations |
+| Seaborn | Statistical visualization |
+| Plotly | Interactive dashboard visualizations |
+| Streamlit | Research dashboard |
+| Graphviz | System architecture visualization |
+| Jupyter Notebook | Research implementation |
+| Git and GitHub | Version control and team collaboration |
+
+The dashboard includes NumPy-based preprocessing and PCA implementations to reduce its dependency on Scikit-learn during interactive visualization.
+
+---
+
+## 17. Project Structure
+
+```text
+HealthRing-DVA-Research/
+│
+├── .streamlit/
+│   └── config.toml
+│
+├── dashboard/
+│   ├── app.py
+│   ├── assets/
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   └── preprocessing.py
+│   │
+│   └── pages/
+│       ├── 01_Dataset_Explorer.py
+│       ├── 02_Data_Preprocessing.py
+│       ├── 03_Feature_Analysis.py
+│       ├── 04_Ring_Comparison.py
+│       ├── 05_Model_Performance.py
+│       ├── 06_Knowledge_Transfer.py
+│       ├── 07_Physiological_Monitor.py
+│       └── 08_Signal_Laboratory.py
+│
+├── data/
+│   ├── archives/
+│   ├── documentation/
+│   ├── raw/
+│   ├── interim/
+│   ├── processed/
+│   └── final/
+│
+├── notebooks/
+│   ├── 01_Data_Understanding.ipynb
+│   ├── 02_Data_Cleaning_and_EDA.ipynb
+│   ├── 03_Feature_Extraction_and_Transformation.ipynb
+│   ├── 04_Feature_Selection_and_Final_Analysis.ipynb
+│   └── 05_Baseline_Modelling_and_Research_Results.ipynb
+│
+├── outputs/
+│   ├── figures/
+│   ├── tables/
+│   ├── logs/
+│   └── models/
+│
+├── reports/
+├── src/
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+Data and generated output directories represent the expected local project structure. Some directories and files are intentionally excluded from version control.
+
+---
+
+## 18. Installation and Setup
+
+### Prerequisites
+
+- Python 3.12 recommended
+- Git
+- PyCharm, VS Code, or another Python development environment
+- Locally available HealthRing datasets and generated result files
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/ridhii-singhh/HealthRing-DVA-Research.git
+```
+
+```bash
+cd HealthRing-DVA-Research
+```
+
+### Step 2: Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment on Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+For Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### Step 3: Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+If dashboard-specific dependencies are missing:
+
+```bash
+python -m pip install streamlit plotly graphviz
+```
+
+### Step 4: Prepare local datasets
+
+Obtain the official dataset and generate the required processed datasets using the research notebooks, or use authorized research outputs shared according to the dataset license.
+
+The dashboard requires the following local files for its full functionality:
+
+```text
+data/final/healthring_final_dataset.pkl
+data/final/healthring_final_dataset.csv
+data/final/paired_ring_analysis.csv
+data/final/subject_splits.csv
+data/final/candidate_features.json
+data/final/selected_features.json
+```
+
+Required research result tables include:
+
+```text
+outputs/tables/71_baseline_model_results.csv
+outputs/tables/72_model_predictions.csv
+outputs/tables/73_distillation_results.csv
+outputs/tables/74_distillation_improvement.csv
+outputs/tables/75_external_treadmill_results.csv
+outputs/tables/76_motion_error_analysis.csv
+outputs/tables/77_participant_performance.csv
+```
+
+For the Signal Processing Laboratory, place trusted dataset recording files inside:
+
+```text
+data/raw/
+```
+
+Example recording files:
+
+```text
+00009_ring1_processed.pkl
+00009_ring2_processed.pkl
+00050_ring1_processed.pkl
+```
+
+The dashboard can analyze the locally available recording files without requiring the entire raw dataset.
+
+Only load pickle files obtained from trusted sources.
+
+### Step 5: Run the Streamlit dashboard
+
+From the project root directory:
+
+```bash
+python -m streamlit run dashboard/app.py
+```
+
+Open the application in your browser:
+
+http://localhost:8501
+
+To stop the application, press Ctrl+C in the terminal.
+
+---
+
+## 19. Reproducing the Research
+
+Execute the Jupyter notebooks sequentially:
+
+| Notebook | Purpose |
+|---|---|
+| Notebook 01 | Dataset understanding and exploratory analysis |
+| Notebook 02 | Data cleaning, synchronization and validation |
+| Notebook 03 | Feature extraction and data transformation |
+| Notebook 04 | Feature selection, PCA and dataset preparation |
+| Notebook 05 | Machine learning evaluation and knowledge transfer |
+
+Before executing the notebooks, verify local dataset paths and the Python environment.
+
+The dashboard can be executed independently of notebook training when the required datasets and generated result tables are already available.
+
+---
+
+## 20. Key Research Findings
+
+1. Increasing relative motion was associated with decreasing median PPG signal quality in both ring geometries.
+
+2. The participant-level infrared signal quality difference was statistically significant under the applied statistical test.
+
+3. Random Forest achieved the strongest observed improvement for heart rate estimation.
+
+4. Feature selection reduced heart rate feature dimensionality from 38 to 9 while maintaining comparable Random Forest MAE.
+
+5. Respiratory rate and SpO₂ prediction performance remained limited.
+
+6. The evaluated transmissive-to-reflective knowledge distillation configuration produced negative transfer across all three internal prediction targets.
+
+7. External treadmill evaluation revealed substantial generalization challenges.
+
+8. Interactive signal processing and physiological prediction replay provide a practical environment for examining research outcomes.
+
+---
+
+## 21. Project Limitations
+
+- The internal evaluation contains only six held-out participants.
+- Repeated recording windows are not statistically independent individuals.
+- External treadmill prediction performance is weak.
+- Accelerometer calibration and cross-device physical units require further verification.
+- Signal quality scores do not directly represent physiological prediction accuracy.
+- The evaluated distillation strategy uses a fixed teacher contribution.
+- The SpO₂ models did not outperform the median baseline in internal MAE.
+- Dashboard feature extraction requires further numerical equivalence testing before integration with exported machine learning models.
+- Fresh trained-model inference has not been integrated into the dashboard.
+- Live wearable hardware connectivity is not implemented.
+- Clinical validation has not been performed.
+
+---
+
+## 22. Future Scope
+
+The project provides a foundation for further investigations involving:
+
+- Quality-gated knowledge distillation
+- Adaptive teacher weighting
+- Motion-aware physiological modeling
+- Reverse knowledge transfer
+- Dual-ring teacher models
+- Cross-geometry domain adaptation
+- Deep learning-based physiological estimation
+- Portable trained-model export
+- Fresh model inference from raw physiological recordings
+- Inference latency and computational efficiency evaluation
+- Real-time wearable sensor integration
+- Broader participant and hardware validation
+- Edge deployment for wearable healthcare applications
+
+---
+
+## 23. Current Project Status
+
+| Component | Status |
+|---|---|
+| Dataset understanding and EDA | Completed |
+| Data cleaning and synchronization | Completed |
+| Feature extraction and transformation | Completed |
+| Feature selection and PCA | Completed |
+| Statistical analysis | Completed |
+| Machine learning evaluation | Completed |
+| Knowledge distillation experiments | Completed |
+| External generalization evaluation | Completed |
+| Nine-page Streamlit dashboard | Implemented |
+| Recorded physiological prediction replay | Implemented |
+| Raw signal processing laboratory | Implemented |
+| GitHub main branch integration | Completed |
+| Fresh model inference | Future extension |
+| Live wearable monitoring | Future extension |
+| Clinical validation | Not performed |
+
+---
+
+## 24. Contributors
+
+This project was developed collaboratively as part of an M.Tech Data Visualization and Analysis academic research project.
+
+The contributions include:
+
+- Dataset investigation and preprocessing
+- Physiological signal processing
+- Feature engineering and statistical analysis
+- Machine learning and knowledge transfer experiments
+- Interactive dashboard development
+- Research documentation and experimental evaluation
+
+Repository:
+
+https://github.com/ridhii-singhh/HealthRing-DVA-Research
+
+---
+
+## 25. Acknowledgements
+
+We acknowledge the HealthRing dataset creators and the open-source communities behind Python, NumPy, Pandas, SciPy, Scikit-learn, Plotly, Jupyter, and Streamlit for providing the resources required to conduct this research.
+
+---
+
+## 26. Data Usage and Disclaimer
+
+This repository contains an academic research prototype intended for educational and experimental purposes.
+
+The application is not a medical device and must not be used for clinical diagnosis, medical decision-making, or real-time patient safety monitoring.
+
+Dataset usage remains subject to the original dataset license. Raw physiological data, generated participant-level records, and trained model artifacts should not be redistributed without appropriate authorization.
+
+---
+
+### Project Summary
+
+HealthRing-DVA-Research integrates physiological signal processing, data visualization, machine learning, and cross-geometry knowledge transfer within an interactive research environment.
+
+The project demonstrates the importance of data quality, motion artifact analysis, feature engineering, participant-wise evaluation, and external generalization when developing wearable physiological monitoring systems.
+
+**From physiological signals to data-driven research insights.**
