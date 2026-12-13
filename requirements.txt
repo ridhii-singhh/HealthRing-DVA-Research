@@ -9,3 +9,6 @@ notebook
 ipykernel
 tqdm
 joblib
+streamlit
+plotly
+graphviz
